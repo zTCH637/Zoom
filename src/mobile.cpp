@@ -242,17 +242,31 @@ class $modify(AndroidZoomPauseLayer, PauseLayer) {
 	void customSetup() {
 		PauseLayer::customSetup();
 
-		auto rightButtonMenu = getChildByID("right-button-menu");
-
 		auto zoomButtonSprite = CircleButtonSprite::createWithSprite("zoom_button.png"_spr, 1.0f, CircleBaseColor::Green, CircleBaseSize::MediumAlt);
-		zoomButtonSprite->getTopNode()->setScale(1.0f);
+		if (!zoomButtonSprite) return;
+
+		if (auto topNode = zoomButtonSprite->getTopNode()) topNode->setScale(1.0f);
 		zoomButtonSprite->setScale(0.6f);
 
 		auto zoomButton = CCMenuItemSpriteExtra::create(zoomButtonSprite, this, menu_selector(AndroidZoomPauseLayer::onZoomButton));
 		zoomButton->setID("zoom-button"_spr);
 
-		rightButtonMenu->addChild(zoomButton);
-		rightButtonMenu->updateLayout();
+		// The menu ID can be missing (layout changed in 2.209x, or another mod moved it)
+		auto rightButtonMenu = this->getChildByID("right-button-menu");
+		if (rightButtonMenu) {
+			rightButtonMenu->addChild(zoomButton);
+			rightButtonMenu->updateLayout();
+			return;
+		}
+
+		// Fallback: own menu in the bottom right corner
+		auto winSize = CCDirector::sharedDirector()->getWinSize();
+		auto menu = CCMenu::create();
+		menu->setID("zoom-menu"_spr);
+		menu->setPosition(ccp(winSize.width - 30.0f, 30.0f));
+		menu->addChild(zoomButton);
+		zoomButton->setPosition(ccp(0, 0));
+		this->addChild(menu);
 	}
 
 	void onZoomButton(CCObject* sender) {
